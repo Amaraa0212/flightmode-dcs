@@ -62,6 +62,8 @@ export interface ToolbarConfig {
   }[]
   extra?: ReactNode | ((table: TanStackTable<any>) => ReactNode)
   debounceDelay?: number
+  /** type the search in capitals */
+  uppercase?: boolean
   exportFileName?: string
   onExport?: () => void | Promise<void>
 }
@@ -432,6 +434,7 @@ export function BaseTable<TData extends Record<string, unknown>>({
             searchKey={toolbar.searchKey}
             filters={toolbar.filters}
             debounceDelay={toolbar.debounceDelay}
+            uppercase={toolbar.uppercase}
           />
           <div className='flex shrink-0 items-center gap-2'>
             {(toolbar.exportFileName || toolbar.onExport) && (

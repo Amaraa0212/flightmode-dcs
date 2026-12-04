@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { type Table } from '@tanstack/react-table'
+import { cn } from '@/lib/utils'
 import { useDebounce } from '@/hooks/use-debounce'
 import { Input } from '@/components/ui/input'
 import { DataTableFacetedFilter } from './faceted-filter'
@@ -18,6 +19,8 @@ type DataTableToolbarProps<TData> = {
     }[]
   }[]
   debounceDelay?: number
+  /** type in capitals (names, PNR, documents are kept upper case) */
+  uppercase?: boolean
 }
 
 function asSearchString(value: unknown) {
@@ -30,6 +33,7 @@ export function DataTableToolbar<TData>({
   searchKey,
   filters = [],
   debounceDelay = 500,
+  uppercase = false,
 }: DataTableToolbarProps<TData>) {
   const searchColumn = searchKey
     ? table.getAllColumns().find((column) => column.id === searchKey)
@@ -92,8 +96,18 @@ export function DataTableToolbar<TData>({
           <Input
             placeholder={searchPlaceholder}
             value={searchValue}
-            onChange={(event) => setSearchValue(event.target.value)}
-            className='h-8 w-full min-w-28 max-w-[250px]'
+            onChange={(event) =>
+              setSearchValue(
+                uppercase
+                  ? event.target.value.toUpperCase()
+                  : event.target.value
+              )
+            }
+            autoCapitalize={uppercase ? 'characters' : undefined}
+            className={cn(
+              'h-8 w-full max-w-[250px] min-w-28',
+              uppercase && 'uppercase placeholder:normal-case'
+            )}
           />
         )}
         <div className='flex shrink-0 gap-x-2'>

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { AuthUser } from '@/services/types/shared/auth.types'
+import { useOpenFlights } from './open-flights-store'
 
 const USER_INFO = 'user_info'
 const ACCESS_TOKEN = 'access_token'
@@ -49,6 +50,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
     reset: () => {
       write(ACCESS_TOKEN, null)
       write(USER_INFO, null)
+      // the flights open in the sidebar belong to this session (sign-out, idle sign-out, expired token)
+      useOpenFlights.getState().clear()
       set((state) => ({ ...state, auth: { ...state.auth, token: '', user: null } }))
     },
   },
