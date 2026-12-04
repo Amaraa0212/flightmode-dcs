@@ -371,7 +371,6 @@ export function BaggagePanel({ flight, segmentId }: BaggagePanelProps) {
                   ref={weightRef}
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
-                  placeholder='23'
                   className='h-9 font-mono'
                   required
                 />

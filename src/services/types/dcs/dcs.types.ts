@@ -274,6 +274,8 @@ export interface Seat {
   occupant_name: string | null
   /** the occupant holds an infant on the lap */
   has_infant: boolean
+  /** the occupant is a child (CHD): zone counts show ADT and CHD apart */
+  is_child?: boolean
   checked_in: boolean
 }
 
