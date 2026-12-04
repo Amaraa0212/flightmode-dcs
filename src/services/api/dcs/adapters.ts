@@ -262,6 +262,7 @@ export function toSeatMap(api: ApiSeatMap, aircraftType: string): SeatMap {
                 segment_id: s.occupant?.segment_id ?? null,
                 occupant_name: s.occupant?.name ?? null,
                 has_infant: !!s.occupant?.has_infant,
+                is_child: s.occupant?.passenger_type === 'CHD',
                 checked_in: !!s.occupant && ['checked_in', 'boarded', 'flown'].includes(s.occupant.status),
               }
             : null

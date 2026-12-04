@@ -67,17 +67,25 @@ export function SeatGrid({ map, rotation, renderSeat }: SeatGridProps) {
 
   // zone → passengers seated in it, and its colour (order of appearance)
   const zones = [...new Set(map.rows.map((row) => row.zone).filter((z): z is string => !!z))]
-  const paxInZone = new Map<string, number>()
-  // infants on a lap in the zone: the head count reads ADT+INF (5+1)
-  const infantsInZone = new Map<string, number>()
+  // per zone: adults, children and infants on a lap — the label reads 12 ADT · 3 CHD · 1 INF
+  const zoneLoad = new Map<string, { adt: number; chd: number; inf: number }>()
   map.rows.forEach((row) =>
     row.seats.forEach((cell) => {
       if (cell && cell !== 'aisle' && cell.state === 'occupied' && row.zone) {
-        paxInZone.set(row.zone, (paxInZone.get(row.zone) ?? 0) + 1)
-        if (cell.has_infant) infantsInZone.set(row.zone, (infantsInZone.get(row.zone) ?? 0) + 1)
+        const load = zoneLoad.get(row.zone) ?? { adt: 0, chd: 0, inf: 0 }
+        if (cell.is_child) load.chd++
+        else load.adt++
+        if (cell.has_infant) load.inf++
+        zoneLoad.set(row.zone, load)
       }
     })
   )
+  const zoneLabel = (zone: string) => {
+    const load = zoneLoad.get(zone) ?? { adt: 0, chd: 0, inf: 0 }
+    return [`${load.adt} ADT`, load.chd ? `${load.chd} CHD` : '', load.inf ? `${load.inf} INF` : '']
+      .filter(Boolean)
+      .join(' · ')
+  }
   const tone = (zone: string) => zones.indexOf(zone) % ZONE_TONES.length
   let band: { zone: string; start: number } | null = null
   const closeBand = () => {
@@ -134,8 +142,7 @@ export function SeatGrid({ map, rotation, renderSeat }: SeatGridProps) {
             {newCabin && newZone && <span className='text-muted-foreground/50'>·</span>}
             {newZone && (
               <span className={cn('rounded border px-1', ZONE_TEXT[tone(row.zone!)])}>
-                Zone {row.zone} · {paxInZone.get(row.zone!) ?? 0}
-                {infantsInZone.get(row.zone!) ? `+${infantsInZone.get(row.zone!)}` : ''} pax
+                Zone {row.zone} · {zoneLabel(row.zone!)}
               </span>
             )}
           </span>
