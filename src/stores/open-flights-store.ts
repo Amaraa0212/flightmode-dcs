@@ -21,6 +21,8 @@ type OpenFlightsState = {
   open: (flight: Omit<OpenFlight, 'search'>) => void
   remember: (id: number, search: Record<string, unknown>) => void
   close: (id: number) => void
+  /** sign-out: the next agent at this counter starts with no flights open */
+  clear: () => void
 }
 
 export const useOpenFlights = create<OpenFlightsState>()(
@@ -44,6 +46,7 @@ export const useOpenFlights = create<OpenFlightsState>()(
         })),
       close: (id) =>
         set((s) => ({ flights: s.flights.filter((f) => f.id !== id) })),
+      clear: () => set({ flights: [] }),
     }),
     { name: 'dcs_open_flights' }
   )

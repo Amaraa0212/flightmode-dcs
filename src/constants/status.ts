@@ -53,5 +53,6 @@ export const SEGMENT_STATUS_OPTIONS = toOptions(SEGMENT_STATUS).filter(
 )
 export const CABIN_OPTIONS = [
   { label: 'Business (C)', value: 'C' },
+  { label: 'Premium economy (W)', value: 'W' },
   { label: 'Economy (Y)', value: 'Y' },
 ]

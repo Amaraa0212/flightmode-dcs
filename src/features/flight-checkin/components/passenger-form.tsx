@@ -53,7 +53,7 @@ export const passengerFormSchema = z
   email: z.union([z.literal(''), z.email('Invalid email')]).optional(),
   emergency_contact: z.string().trim().max(255).optional(),
   remark: z.string().trim().max(255).optional(),
-  cabin_class: z.enum(['C', 'Y']),
+  cabin_class: z.enum(['F', 'C', 'W', 'Y']),
   ssr_codes: z.array(z.string()),
   // Infant (INF < 2 y) travels on the adult's lap — checked in together
   has_infant: z.boolean(),
@@ -99,7 +99,7 @@ export function toFormValues(pax?: DcsPassenger | null): PassengerFormValues {
     middle_name: pax?.middle_name ?? '',
     emergency_contact: pax?.emergency_contact ?? '',
     remark: pax?.remark ?? '',
-    cabin_class: pax?.cabin_class === 'C' ? 'C' : 'Y',
+    cabin_class: pax?.cabin_class ?? 'Y',
     ssr_codes: pax?.ssr_codes ?? [],
     has_infant: !!pax?.infant,
     infant_last_name: pax?.infant?.last_name ?? pax?.last_name ?? '',
@@ -300,6 +300,7 @@ export function PassengerForm({
           {mode === 'create' &&
             select('cabin_class', 'Cabin', [
               { label: 'Economy (Y)', value: 'Y' },
+              { label: 'Premium economy (W)', value: 'W' },
               { label: 'Business (C)', value: 'C' },
             ])}
           {text('emergency_contact', 'Emergency contact (name, phone, relation)')}

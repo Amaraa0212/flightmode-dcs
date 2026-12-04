@@ -323,6 +323,7 @@ export function ServerlessTable<TData extends Record<string, unknown>>({
             searchKey={toolbar.searchKey}
             filters={toolbar.filters}
             debounceDelay={toolbar.debounceDelay}
+            uppercase={toolbar.uppercase}
           />
           <div className='flex items-center gap-2'>
             {toolbar.exportFileName && (

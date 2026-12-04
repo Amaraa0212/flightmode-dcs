@@ -216,6 +216,7 @@ export function PassengersTab({
         }}
         toolbar={{
           searchPlaceholder: TABLE_CONFIG.PASSENGER_SEARCH_PLACEHOLDER,
+          uppercase: true,
           searchKey: TABLE_CONFIG.SEARCH_KEY,
           filters: [
             {
