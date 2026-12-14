@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ServiceTypeBadge } from '@/components/service-type-badge'
 import { StatusChip } from '@/components/status-chip'
 import { useFlightActions } from '../hooks/use-dcs-actions'
@@ -56,6 +57,8 @@ const LOCKED_REASON: Partial<Record<DcsFlight['status'], string>> = {
 export function FlightBar({ flight, onRefresh, isRefreshing, live = 'off', onShowShortcuts }: FlightBarProps) {
   const { open, close } = useFlightActions(flight.id)
   const [closing, setClosing] = useState(false)
+  // opening the counter is confirmed: the agent names the flight before passengers can be checked in on it
+  const [opening, setOpening] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const resetLayout = useWorkspaceLayout((s) => s.reset)
   // supervisor settings stay out of sight: Ctrl+Alt+Shift+S only
@@ -167,7 +170,7 @@ export function FlightBar({ flight, onRefresh, isRefreshing, live = 'off', onSho
         {(flight.status === 'scheduled' || flight.status === 'checkin_closed') && (
           <Button
             size='sm'
-            onClick={() => open.mutate(undefined)}
+            onClick={() => setOpening(true)}
             disabled={open.isPending}
             className='fm-gradient gap-2 font-semibold text-[#04121c]'
           >
@@ -195,6 +198,40 @@ export function FlightBar({ flight, onRefresh, isRefreshing, live = 'off', onSho
           </Button>
         )}
       </div>
+      <ConfirmDialog
+        open={opening}
+        onOpenChange={(v) => !open.isPending && setOpening(v)}
+        title={flight.status === 'checkin_closed' ? 'Reopen check-in?' : 'Open check-in?'}
+        desc={
+          <div className='grid gap-3'>
+            <p>
+              You are about to {flight.status === 'checkin_closed' ? 'reopen' : 'open'} check-in for this flight.
+              Check that it is the right one.
+            </p>
+            <div className='fm-inset grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 p-3 text-sm'>
+              <span className='text-muted-foreground'>Flight</span>
+              <b className='text-brand font-mono'>{flight.flight_number}</b>
+              <span className='text-muted-foreground'>Route</span>
+              <b>
+                {flight.origin.iata_code} → {flight.destination.iata_code}
+              </b>
+              <span className='text-muted-foreground'>Departure</span>
+              <b>
+                {flight.departure_date} {flight.departure_time}
+              </b>
+              <span className='text-muted-foreground'>Aircraft</span>
+              <b>
+                {flight.aircraft.registration} · {flight.aircraft.type}
+              </b>
+              <span className='text-muted-foreground'>Booked</span>
+              <b>{flight.stats.booked}</b>
+            </div>
+          </div>
+        }
+        confirmText={flight.status === 'checkin_closed' ? 'Yes, reopen check-in' : 'Yes, open check-in'}
+        isLoading={open.isPending}
+        handleConfirm={() => open.mutate(undefined, { onSuccess: () => setOpening(false) })}
+      />
       <Dialog open={closing} onOpenChange={setClosing}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
