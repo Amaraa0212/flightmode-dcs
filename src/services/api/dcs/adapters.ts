@@ -180,6 +180,7 @@ export function toPassenger(api: ApiSegment): DcsPassenger {
     remark: p.remark,
     agency: p.agency?.name ?? null,
     cabin_class: api.cabin_class,
+    ticketed_cabin_class: api.ticketed_cabin_class ?? api.cabin_class,
     fare_class: api.fare_class,
     ticket_number: api.ticket_number,
     seat_number: api.seat_number,

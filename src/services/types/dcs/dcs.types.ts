@@ -131,6 +131,8 @@ export interface DcsPassenger extends Record<string, unknown> {
   remark: string | null
   agency: string | null
   cabin_class: CabinClass
+  /** the cabin on the ticket — a C passenger on a Y seat has cabin_class Y, ticketed_cabin_class C */
+  ticketed_cabin_class: CabinClass
   fare_class: string | null
   ticket_number: string | null
   seat_number: string | null
