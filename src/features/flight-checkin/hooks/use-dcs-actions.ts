@@ -82,12 +82,12 @@ export function usePassengerActions(options?: {
     uncheck: useDcsMutation((segmentId: number) =>
       dcsPassengerService.uncheck(segmentId)
     ),
-    holdSeat: useDcsMutation((vars: { segmentId: number; seat: string | null }) =>
-      dcsPassengerService.holdSeat(vars.segmentId, vars.seat)
+    holdSeat: useDcsMutation((vars: { segmentId: number; seat: string | null; confirmDowngrade?: boolean }) =>
+      dcsPassengerService.holdSeat(vars.segmentId, vars.seat, vars.confirmDowngrade)
     ),
     changeSeat: useDcsMutation(
-      (vars: { segmentId: number; seat: string; print?: boolean }) =>
-        dcsPassengerService.changeSeat(vars.segmentId, vars.seat),
+      (vars: { segmentId: number; seat: string; print?: boolean; confirmDowngrade?: boolean }) =>
+        dcsPassengerService.changeSeat(vars.segmentId, vars.seat, vars.confirmDowngrade),
       (_res, vars) => vars.print && void printBoardingPass(vars.segmentId)
     ),
     group: useDcsMutation((vars: { flightId: number; segmentIds: number[] }) =>

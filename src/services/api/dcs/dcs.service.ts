@@ -170,26 +170,32 @@ export const dcsPassengerService = {
   },
 
   /** Check in (auto seat) or change seat when seatNumber is given. */
-  checkIn: (segmentId: number, seatNumber?: string) =>
+  checkIn: (segmentId: number, seatNumber?: string, confirmDowngrade = false) =>
     action(
       // group_checked_in: the group's members with held seats, checked in on them as well
       client.post<ApiAction<ApiSegment & { group_checked_in?: number[] }>>(`/dcs/segments/${segmentId}/check-in`, {
         seat_number: seatNumber ?? null,
+        // a seat in a lower cabin than the ticket: the agent confirmed it
+        ...(confirmDowngrade && { confirm_downgrade: true }),
       }),
       (s) => s
     ),
 
   /** Hold a seat for a booked passenger without checking in (null gives it back); Enter's check-in takes it */
-  holdSeat: (segmentId: number, seatNumber: string | null) =>
+  holdSeat: (segmentId: number, seatNumber: string | null, confirmDowngrade = false) =>
     action(
-      client.put<ApiAction<ApiSegment>>(`/dcs/segments/${segmentId}/seat`, { seat_number: seatNumber }),
+      client.put<ApiAction<ApiSegment>>(`/dcs/segments/${segmentId}/seat`, {
+        seat_number: seatNumber,
+        ...(confirmDowngrade && { confirm_downgrade: true }),
+      }),
       (s) => s
     ),
 
-  changeSeat: (segmentId: number, seatNumber: string) =>
+  changeSeat: (segmentId: number, seatNumber: string, confirmDowngrade = false) =>
     action(
       client.post<ApiAction<ApiSegment>>(`/dcs/segments/${segmentId}/check-in`, {
         seat_number: seatNumber,
+        ...(confirmDowngrade && { confirm_downgrade: true }),
       }),
       (s) => s
     ),

@@ -125,6 +125,8 @@ export interface ApiSegment {
   passenger_id: number
   flight_id: number
   cabin_class: CabinClass
+  /** the cabin paid for; cabin_class follows the seat */
+  ticketed_cabin_class?: CabinClass
   fare_class: string | null
   ticket_number: string | null
   seat_number: string | null

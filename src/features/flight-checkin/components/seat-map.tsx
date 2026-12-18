@@ -24,6 +24,14 @@ type SeatMapProps = {
   onSelectSegment: (segmentId: number) => void
 }
 
+const CABIN_RANK: Record<string, number> = { F: 4, C: 3, W: 2, Y: 1 }
+const CABIN_NAME: Record<string, string> = { F: 'First', C: 'Business', W: 'Premium economy', Y: 'Economy' }
+
+/** A seat in a lower cabin than the passenger's ticket (a C or W ticket on a Y seat) */
+function isDowngrade(passenger: DcsPassenger, seat: Seat) {
+  return (CABIN_RANK[seat.cabin_class] ?? 0) < (CABIN_RANK[passenger.ticketed_cabin_class] ?? 0)
+}
+
 const LEGEND = [
   { label: 'Free', className: 'border-cyan-400/50 bg-cyan-400/5' },
   { label: 'Taken', className: 'border-cyan-300 bg-cyan-400' },
@@ -88,6 +96,11 @@ export function SeatMapView({
   const busy = checkIn.isPending || changeSeat.isPending || holdSeat.isPending
   // a checked-in passenger's seat changes only after the agent confirms it
   const [moveTo, setMoveTo] = useState<string | null>(null)
+  // a booked passenger's seat in a lower cabin than the ticket: held only after the agent confirms
+  const [downgradeHold, setDowngradeHold] = useState<Seat | null>(null)
+  // the seat a checked-in passenger moves to is in a lower cabin (asked in the move dialog)
+  const [moveSeat, setMoveSeat] = useState<Seat | null>(null)
+  const moveDowngrade = !!selected && !!moveSeat && isDowngrade(selected, moveSeat)
 
   const canAssign =
     !!selected &&
@@ -117,7 +130,8 @@ export function SeatMapView({
     if (canAssign) {
       // booked: the seat is saved for the passenger now (no check-in); Enter checks them in on it
       if (selected.status === 'booked') {
-        if (!busy) holdSeat.mutate({ segmentId: selected.id, seat: seat.number })
+        if (isDowngrade(selected, seat)) setDowngradeHold(seat)
+        else if (!busy) holdSeat.mutate({ segmentId: selected.id, seat: seat.number })
       } else {
         setPick({ segmentId: selected.id, seat })
       }
@@ -141,7 +155,10 @@ export function SeatMapView({
     if (selected.status === 'checked_in' && picked && checkinOpen)
       return {
         label: `Move to ${picked.number} & print`,
-        run: () => setMoveTo(picked.number),
+        run: () => {
+          setMoveSeat(picked)
+          setMoveTo(picked.number)
+        },
       }
     if (selected.status === 'checked_in' || selected.status === 'boarded')
       return { label: 'Print boarding pass', run: () => void printBoardingPass(selected.id) }
@@ -291,16 +308,65 @@ export function SeatMapView({
       <ConfirmDialog
         open={!!moveTo && !!selected}
         onOpenChange={(open) => !open && setMoveTo(null)}
-        title='Суудал солих уу?'
-        desc={selected ? `${passengerName(selected)}: ${selected.seat_number ?? '—'} → ${moveTo}. Итгэлтэй байна уу?` : ''}
-        confirmText='Солих'
+        title={moveDowngrade ? 'Lower cabin — move anyway?' : 'Суудал солих уу?'}
+        desc={
+          selected && moveDowngrade && moveSeat ? (
+            <DowngradeNote passenger={selected} seat={moveSeat} />
+          ) : selected ? (
+            `${passengerName(selected)}: ${selected.seat_number ?? '—'} → ${moveTo}. Итгэлтэй байна уу?`
+          ) : (
+            ''
+          )
+        }
+        confirmText={moveDowngrade ? `Yes, seat in ${moveSeat?.cabin_class}` : 'Солих'}
         cancelBtnText='Болих'
+        destructive={moveDowngrade}
         isLoading={changeSeat.isPending}
         handleConfirm={() => {
-          if (selected && moveTo) changeSeat.mutate({ segmentId: selected.id, seat: moveTo, print: true })
+          if (selected && moveTo)
+            changeSeat.mutate({ segmentId: selected.id, seat: moveTo, print: true, confirmDowngrade: moveDowngrade })
           setMoveTo(null)
         }}
       />
+      <ConfirmDialog
+        open={!!downgradeHold && !!selected}
+        onOpenChange={(open) => !open && setDowngradeHold(null)}
+        title='Lower cabin — seat anyway?'
+        desc={selected && downgradeHold ? <DowngradeNote passenger={selected} seat={downgradeHold} /> : ''}
+        confirmText={`Yes, seat in ${downgradeHold?.cabin_class}`}
+        cancelBtnText='Болих'
+        destructive
+        isLoading={holdSeat.isPending}
+        handleConfirm={() => {
+          if (selected && downgradeHold)
+            holdSeat.mutate({ segmentId: selected.id, seat: downgradeHold.number, confirmDowngrade: true })
+          setDowngradeHold(null)
+        }}
+      />
     </section>
+  )
+}
+
+/** What the agent confirms: the ticket's cabin, the seat's cabin, and what to tell the passenger */
+function DowngradeNote({ passenger, seat }: { passenger: DcsPassenger; seat: Seat }) {
+  const ticket = passenger.ticketed_cabin_class
+  return (
+    <span className='grid gap-2'>
+      <span>
+        <b>{passengerName(passenger)}</b> holds a{' '}
+        <b className='text-amber-500'>
+          {ticket} ({CABIN_NAME[ticket] ?? ticket})
+        </b>{' '}
+        ticket. Seat <b className='font-mono'>{seat.number}</b> is{' '}
+        <b className='text-rose-500'>
+          {seat.cabin_class} ({CABIN_NAME[seat.cabin_class] ?? seat.cabin_class})
+        </b>
+        .
+      </span>
+      <span className='text-xs'>
+        The passenger flies in the lower cabin. Tell them before printing the boarding pass, and follow the
+        airline's rule for the fare difference (refund / compensation).
+      </span>
+    </span>
   )
 }
