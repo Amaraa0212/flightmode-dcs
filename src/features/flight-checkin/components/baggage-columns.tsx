@@ -1,6 +1,6 @@
 import { type Column, type ColumnDef, type Row } from '@tanstack/react-table'
 import type { CheckedBaggage } from '@/services'
-import { formatDate } from '@/lib/utils'
+import { cn, formatDate } from '@/lib/utils'
 import { DataTableColumnHeader } from '@/components/data-table'
 
 /** one row per piece: a 2 pc registration lists as 2 rows, each with its own tag */
@@ -36,7 +36,12 @@ export const createBaggageColumns = (): ColumnDef<BaggageRow>[] => [
       <DataTableColumnHeader column={column} title='Bag tag' />
     ),
     cell: ({ row }: { row: Row<BaggageRow> }) => (
-      <span className='text-brand font-mono text-xs font-semibold'>
+      <span
+        className={cn(
+          'font-mono text-xs font-semibold',
+          row.original.removed_at ? 'text-destructive line-through' : 'text-brand'
+        )}
+      >
         {row.original.tag?.tag_number ?? '-'}
       </span>
     ),
@@ -49,7 +54,9 @@ export const createBaggageColumns = (): ColumnDef<BaggageRow>[] => [
       <DataTableColumnHeader column={column} title='Owner' />
     ),
     cell: ({ row }: { row: Row<BaggageRow> }) => (
-      <span className='font-medium text-nowrap'>{row.original.owner}</span>
+      <span className={cn('font-medium text-nowrap', row.original.removed_at && 'text-destructive')}>
+        {row.original.owner}
+      </span>
     ),
     enableSorting: false,
   },
@@ -137,6 +144,23 @@ export const createBaggageColumns = (): ColumnDef<BaggageRow>[] => [
         )}
       </div>
     ),
+    enableSorting: false,
+  },
+  {
+    // its own column, so a removed bag is marked in the Excel export too
+    accessorKey: 'removed_at',
+    header: ({ column }: { column: Column<BaggageRow> }) => (
+      <DataTableColumnHeader column={column} title='Removed' />
+    ),
+    cell: ({ row }: { row: Row<BaggageRow> }) =>
+      row.original.removed_at ? (
+        <span className='text-destructive text-xs font-semibold text-nowrap'>
+          {formatDate(row.original.removed_at, 'HH:mm')}
+          {row.original.removed_by && ` • ${row.original.removed_by}`}
+        </span>
+      ) : (
+        <span className='text-muted-foreground text-xs'>-</span>
+      ),
     enableSorting: false,
   },
 ]

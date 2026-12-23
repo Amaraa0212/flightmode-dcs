@@ -152,6 +152,8 @@ export function toBaggage(api: ApiCheckedBaggage): CheckedBaggage {
     description: api.description,
     tags: api.tags ?? [],
     created_at: api.created_at,
+    removed_at: api.removed_at ?? null,
+    removed_by: api.removed_by ?? null,
   }
 }
 
@@ -237,6 +239,7 @@ export function toRulesForSegment(api: ApiBaggageRules): BaggageRulesForSegment 
     excess_price_per_piece: num(api.excess_price_per_piece ?? 0),
     excess_price_per_kg: num(api.excess_price_per_kg ?? 0),
     accepted: api.accepted.map(toBaggage),
+    removed: (api.removed ?? []).map(toBaggage),
   }
 }
 
