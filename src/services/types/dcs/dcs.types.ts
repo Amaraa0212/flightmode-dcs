@@ -189,6 +189,9 @@ export interface CheckedBaggage extends Record<string, unknown> {
   description: string | null
   tags: BaggageTag[]
   created_at: string
+  /** removed at the counter: shown in red, never counted */
+  removed_at: string | null
+  removed_by: string | null
 }
 
 export interface BaggageRule {
@@ -213,6 +216,8 @@ export interface BaggageRulesForSegment {
   excess_price_per_piece: number
   excess_price_per_kg: number
   accepted: CheckedBaggage[]
+  /** bags removed at the counter — shown only */
+  removed: CheckedBaggage[]
 }
 
 /** POST /dcs/segments/{id}/baggage — price / allowance are calculated by the API */

@@ -93,6 +93,9 @@ export interface ApiCheckedBaggage {
   description: string | null
   tags?: ApiBaggageTag[]
   created_at: string
+  /** removed at the counter: shown in red, never counted */
+  removed_at?: string | null
+  removed_by?: string | null
 }
 
 export interface ApiPassenger {
@@ -193,6 +196,7 @@ export interface ApiBaggageRules {
   excess_price_per_piece: number | string | null
   excess_price_per_kg: number | string | null
   accepted: ApiCheckedBaggage[]
+  removed?: ApiCheckedBaggage[]
 }
 
 export interface ApiActivityLog {

@@ -245,8 +245,11 @@ export const dcsPassengerService = {
 
 // ─── Baggage ───
 export const dcsBaggageService = {
-  list: async (flightId: number, params: ListParams = {}) => {
-    const res = await client.get<ApiData<ApiCheckedBaggage[]>>(`/dcs/flights/${flightId}/baggage`)
+  /** withRemoved: also the bags removed at the counter (removed_at set) — for display, never for totals */
+  list: async (flightId: number, params: ListParams = {}, withRemoved = false) => {
+    const res = await client.get<ApiData<ApiCheckedBaggage[]>>(
+      `/dcs/flights/${flightId}/baggage${withRemoved ? '?with_removed=1' : ''}`
+    )
     return ok(
       filterAndPaginate(res.data.data.map(toBaggage), params, {
         searchKeys: ['owner', 'pnr', 'tags.0.tag_number', 'tags.1.tag_number'],

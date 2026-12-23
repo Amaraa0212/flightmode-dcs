@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Plus, Printer, Tag, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { dcsBaggageService, dcsPassengerService, type DcsFlight } from '@/services'
-import { cn } from '@/lib/utils'
+import { cn, formatDate } from '@/lib/utils'
 import { passengerName } from '@/lib/flight'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -80,10 +80,11 @@ export function BaggagePanel({ flight, segmentId }: BaggagePanelProps) {
     queryKey: [QUERY_KEYS.BAGGAGE, flight.id, option],
     queryFn: async () =>
       (
-        await dcsBaggageService.list(flight.id, {
-          type: option ?? CREW,
-          pageSize: 500,
-        })
+        await dcsBaggageService.list(
+          flight.id,
+          { type: option ?? CREW, pageSize: 500 },
+          true
+        )
       ).body?.items ?? [],
     enabled: flightBagMode,
   })
@@ -108,7 +109,9 @@ export function BaggagePanel({ flight, segmentId }: BaggagePanelProps) {
       ? String(selectedRule.id)
       : null
 
-  const list = flightBagMode ? crewBags : (rules?.accepted ?? [])
+  // removed bags are listed in red under the others; totals and Ctrl+1-9 use only `list`
+  const list = flightBagMode ? crewBags.filter((b) => !b.removed_at) : (rules?.accepted ?? [])
+  const removedBags = flightBagMode ? crewBags.filter((b) => b.removed_at) : (rules?.removed ?? [])
   // bags may be weighed before the check-in (legacy counter) — booked or checked-in passengers
   const paxCanHaveBags =
     !!pax &&
@@ -531,6 +534,33 @@ export function BaggagePanel({ flight, segmentId }: BaggagePanelProps) {
             </ul>
           ) : (
             <p className='text-muted-foreground text-xs'>No baggages registered.</p>
+          )}
+          {removedBags.length > 0 && (
+            <ul className='mt-1.5 space-y-1.5' aria-label='Removed baggage'>
+              {removedBags.map((bag) => (
+                <li
+                  key={bag.id}
+                  className='text-destructive flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs'
+                >
+                  <Trash2 className='mt-0.5 size-3.5 shrink-0' />
+                  <div className='min-w-0 flex-1'>
+                    {bag.tags.map((t) => (
+                      <p key={t.id} className='font-mono font-semibold line-through'>
+                        {t.tag_number}
+                      </p>
+                    ))}
+                    <p className='truncate'>
+                      {flightBagMode && `${bag.owner} • `}
+                      {bag.pieces} pc / {bag.weight_kg} kg
+                    </p>
+                    <p className='truncate font-semibold'>
+                      Removed {formatDate(bag.removed_at!, 'HH:mm')}
+                      {bag.removed_by && ` • ${bag.removed_by}`}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 

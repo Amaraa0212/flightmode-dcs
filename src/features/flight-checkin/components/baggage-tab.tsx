@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { dcsBaggageService } from '@/services'
+import { cn } from '@/lib/utils'
 import type { NavigateFn } from '@/hooks/use-table-url-state'
 import { useFilterParams } from '@/hooks/use-filter-params'
 import { Button } from '@/components/ui/button'
@@ -36,7 +37,7 @@ export function BaggageTab({ flightId, search, navigate, canEdit, onSelectOwner 
   const { data, isLoading, refetch } = useQuery({
     queryKey: [QUERY_KEYS.BAGGAGE, flightId, params],
     queryFn: async () => {
-      const res = await dcsBaggageService.list(flightId, params)
+      const res = await dcsBaggageService.list(flightId, params, true)
       return { items: res.body?.items ?? [], total: res.body?.total ?? 0 }
     },
   })
@@ -57,8 +58,15 @@ export function BaggageTab({ flightId, search, navigate, canEdit, onSelectOwner 
         enableRowSelection={false}
         DeleteComponent={canEdit ? BaggageDeleteDialog : undefined}
         hideAction={!canEdit}
+        hideDeleteButton={(bag) => !!bag.removed_at}
         onRowClick={(bag) => bag.segment_id && onSelectOwner(bag.segment_id)}
-        rowClassName={(bag) => (bag.segment_id ? 'cursor-pointer' : 'cursor-default')}
+        rowClassName={(bag) =>
+          cn(
+            bag.segment_id ? 'cursor-pointer' : 'cursor-default',
+            bag.removed_at && // the cells have their own solid background
+            '[&>td]:bg-red-50 dark:[&>td]:bg-red-950'
+          )
+        }
         tableConfig={{
           pagination: {
             defaultPage: TABLE_CONFIG.DEFAULT_PAGE,
